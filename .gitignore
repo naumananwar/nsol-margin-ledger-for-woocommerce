@@ -1,0 +1,12 @@
+build/
+vendor/
+node_modules/
+.DS_Store
+/vendor/
+/dist/
+*.zip
+*.log
+.env
+.idea/
+.vscode/
+.claude/

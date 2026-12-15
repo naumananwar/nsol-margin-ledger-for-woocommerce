@@ -1,0 +1,14 @@
+# Files not shipped in the WordPress.org release (used by bin/build-zip.sh).
+.git
+.gitignore
+.distignore
+bin
+build
+docs
+tests
+composer.json
+composer.lock
+vendor
+node_modules
+CHANGELOG.md
+.wordpress-org
