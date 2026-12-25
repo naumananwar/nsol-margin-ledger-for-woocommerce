@@ -122,13 +122,15 @@ class Actions {
 	 *
 	 * A product's first cost applies to all of its past orders (it had no cost
 	 * before, so its profit was incomplete). Later changes apply from today so
-	 * past profit stays as it was.
+	 * past profit stays as it was, unless "Correct past orders" is ticked for the
+	 * product: then the cost replaces all of its earlier costs.
 	 *
 	 * @return void
 	 */
 	private function save_costs(): void {
 		$costs    = (array) $this->post( 'cost', [] );
 		$original = (array) $this->post( 'original', [] );
+		$past     = (array) $this->post( 'past', [] );
 		$manager  = nsolml()->container()->get( \NSOL\MarginLedger\Profit\ProductCostManager::class );
 		$engine   = nsolml()->container()->get( ProfitEngine::class );
 		$today    = current_time( 'Y-m-d' );
@@ -137,7 +139,8 @@ class Actions {
 
 		foreach ( $costs as $key => $raw ) {
 			$raw = trim( sanitize_text_field( (string) $raw ) );
-			if ( '' === $raw || $raw === trim( (string) ( $original[ $key ] ?? '' ) ) ) {
+			$correct_past = '1' === ( $past[ $key ] ?? '' );
+			if ( '' === $raw || ( ! $correct_past && $raw === trim( (string) ( $original[ $key ] ?? '' ) ) ) ) {
 				continue;
 			}
 			$value = wc_format_decimal( $raw );
@@ -147,8 +150,14 @@ class Actions {
 			}
 			[ $pid, $vid ] = array_map( 'intval', explode( ':', (string) $key ) );
 
+			if ( $correct_past ) {
+				$result = $manager->correct_cost( $pid, (float) $value, get_woocommerce_currency(), $vid ?: null, get_current_user_id() );
+				false === $result ? $failed++ : $saved++;
+				continue;
+			}
+
 			$has_cost = null !== $engine->get_unit_cost( $pid, $vid, $today );
-			$from     = $has_cost ? $today : '2000-01-01';
+			$from     = $has_cost ? $today : \NSOL\MarginLedger\Profit\ProductCostManager::FIRST_DATE;
 			$result   = $manager->set_cost( $pid, (float) $value, get_woocommerce_currency(), $from, null, 'manual', $vid ?: null, 'fixed', get_current_user_id(), $has_cost ? null : 'Initial cost (applies to past orders)' );
 			false === $result ? $failed++ : $saved++;
 		}

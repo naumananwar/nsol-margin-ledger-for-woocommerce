@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Plugin version.
  */
-defined( 'NSOLML_VERSION' ) || define( 'NSOLML_VERSION', '1.0.0' );
+defined( 'NSOLML_VERSION' ) || define( 'NSOLML_VERSION', '1.0.1' );
 
 /**
  * Plugin file path.

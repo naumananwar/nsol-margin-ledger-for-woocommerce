@@ -205,6 +205,32 @@ class ProfitEngine {
 		$base_currency     = get_woocommerce_currency();
 		$currency          = $order->get_currency() ?: $base_currency;
 
+		// ── Refund records ──────────────────────────────────────────────────
+		$refunds_gross      = 0.0;
+		$refunds_tax        = 0.0;
+		$refunds_unitemized = 0.0; // Refunded money not assigned to any order line.
+		foreach ( $order->get_refunds() as $refund ) {
+			$refund_total = abs( (float) $refund->get_total() );
+			$refund_tax   = abs( (float) $refund->get_total_tax() );
+			$itemized     = $refund_tax;
+			foreach ( $refund->get_items( [ 'line_item', 'fee', 'shipping' ] ) as $refund_item ) {
+				$itemized += abs( (float) $refund_item->get_total() );
+			}
+
+			$refunds_gross      += $refund_total;
+			$refunds_tax        += $refund_tax;
+			$refunds_unitemized += max( 0.0, $refund_total - $itemized );
+		}
+
+		// Changing an order's status to "Refunded" makes WooCommerce record one
+		// refund for the remaining amount, with no lines and no tax. Everything was
+		// refunded, so the missing line and tax detail is known: it is the rest of
+		// the order. A partial amount-only refund stays as recorded, because which
+		// lines or tax it covers cannot be known.
+		$order_total       = (float) $order->get_total();
+		$fully_refunded    = $order_total > 0 && $refunds_gross >= $order_total - 0.005;
+		$infer_full_refund = $fully_refunded && $refunds_unitemized > 0.02;
+
 		// ── Line items ──────────────────────────────────────────────────────
 		$items         = [];
 		$product_sales = 0.0;
@@ -224,6 +250,13 @@ class ProfitEngine {
 				$subtotal    += (float) $item->get_subtotal_tax();
 				$total       += (float) $item->get_total_tax();
 				$line_refund += (float) abs( (float) $this->get_tax_refunded_for_item( $order, (int) $item_id ) );
+			}
+
+			// Lines whose money was already refunded line by line keep the quantity
+			// recorded there (0 = the goods were not returned).
+			if ( $infer_full_refund && ! ( $total > 0 && $line_refund >= $total - 0.005 ) ) {
+				$qty_refunded = $qty;
+				$line_refund  = $total;
 			}
 
 			$product_id   = (int) $item->get_product_id();
@@ -274,17 +307,17 @@ class ProfitEngine {
 		$tax_refunded   = (float) abs( (float) $order->get_total_tax_refunded() );
 		$tax_collected  = max( 0.0, $tax_total - $tax_refunded );
 
-		$refunds_gross = 0.0;
-		$refunds_tax   = 0.0;
-		foreach ( $order->get_refunds() as $refund ) {
-			$refunds_gross += abs( (float) $refund->get_total() );
-			$refunds_tax   += abs( (float) $refund->get_total_tax() );
-		}
-		$refunds = $include_tax ? $refunds_gross : $refunds_gross - $refunds_tax;
+		if ( $infer_full_refund ) {
+			// Everything the customer paid went back, including all tax.
+			$refunds       = $product_sales - $discounts + $shipping_revenue + $fee_revenue;
+			$tax_collected = 0.0;
+		} else {
+			$refunds = $include_tax ? $refunds_gross : $refunds_gross - $refunds_tax;
 
-		if ( ! $shipping_revenue_ ) {
-			// Shipping is not revenue, so refunded shipping is not a revenue deduction.
-			$refunds -= (float) abs( (float) $order->get_total_shipping_refunded() );
+			if ( ! $shipping_revenue_ ) {
+				// Shipping is not revenue, so refunded shipping is not a revenue deduction.
+				$refunds -= (float) abs( (float) $order->get_total_shipping_refunded() );
+			}
 		}
 		$refunds = max( 0.0, $refunds );
 

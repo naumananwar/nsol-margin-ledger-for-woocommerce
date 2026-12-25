@@ -491,19 +491,21 @@ class ReportData {
 	 * @param string $start    Y-m-d.
 	 * @param string $end      Y-m-d.
 	 * @param string $category Category slug or ''.
+	 * @param int    $limit    Max rows (0 = all).
 	 * @return array<int, object>
 	 */
-	public function expenses( string $start, string $end, string $category = '' ): array {
+	public function expenses( string $start, string $end, string $category = '', int $limit = 0 ): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom table; WordPress has no API for it and the data changes with every order.
 		return (array) $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM %i WHERE expense_date BETWEEN %s AND %s AND ( %s = \'\' OR category = %s ) ORDER BY expense_date DESC, id DESC LIMIT 500',
+				'SELECT * FROM %i WHERE expense_date BETWEEN %s AND %s AND ( %s = \'\' OR category = %s ) ORDER BY expense_date DESC, id DESC LIMIT %d',
 				$wpdb->prefix . 'nsolml_expenses',
 				$start,
 				$end,
 				$category,
-				$category
+				$category,
+				$limit > 0 ? $limit : PHP_INT_MAX
 			)
 		);
 	}

@@ -27,6 +27,11 @@ use NSOL\MarginLedger\Database\ProductRepository;
 class ProductCostManager {
 
 	/**
+	 * Start date of a cost that applies to every past order.
+	 */
+	const FIRST_DATE = '2000-01-01';
+
+	/**
 	 * Global $wpdb instance.
 	 *
      * @var \wpdb
@@ -231,6 +236,30 @@ class ProductCostManager {
 		do_action( 'nsolml_product_cost_set', $product_id, $variation_id, $cost, $old_cost );
 
 		return $cost_id;
+	}
+
+	/**
+	 * Correct a wrongly entered cost: one cost for all dates, replacing every
+	 * other cost recorded for this product/variation. Past orders containing it
+	 * are recalculated in the background (nsolml_product_cost_set).
+	 *
+	 * @param int      $product_id   Product ID.
+	 * @param float    $cost         Correct cost.
+	 * @param string   $currency     Currency code.
+	 * @param int|null $variation_id Variation ID or null.
+	 * @param int|null $user_id      User making the change.
+	 * @return int|false Cost record ID, or false on failure.
+	 */
+	public function correct_cost( int $product_id, float $cost, string $currency, ?int $variation_id = null, ?int $user_id = null ) {
+		$cost_id = $this->set_cost( $product_id, $cost, $currency, self::FIRST_DATE, null, 'manual', $variation_id, 'fixed', $user_id, 'Correction (applies to past orders)' );
+		if ( ! $cost_id ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom table; WordPress has no API for it and the data changes with every order.
+		$deleted = $this->db->query( $this->db->prepare( 'DELETE FROM %i WHERE product_id = %d AND IFNULL(variation_id, 0) = %d AND id <> %d', $this->get_table(), $product_id, $variation_id ?? 0, $cost_id ) );
+
+		return false === $deleted ? false : $cost_id;
 	}
 
 	/**

@@ -131,9 +131,16 @@ class Hooks {
 	 * @return void
 	 */
 	public function on_admin_init(): void {
-		if ( get_option( 'nsolml_caps_version' ) !== NSOLML_VERSION ) {
+		$previous = get_option( 'nsolml_caps_version' );
+		if ( $previous !== NSOLML_VERSION ) {
 			Capabilities::register();
 			update_option( 'nsolml_caps_version', NSOLML_VERSION );
+
+			// 1.0.1 corrected the profit of fully refunded orders: recalculate the
+			// orders stored by an earlier version. New installs import on activation.
+			if ( $previous && version_compare( (string) $previous, '1.0.1', '<' ) ) {
+				\NSOL\MarginLedger\Sync\BackfillJob::schedule_start();
+			}
 		}
 
 		if ( current_user_can( 'manage_options' ) && Migrations::has_pending() ) {

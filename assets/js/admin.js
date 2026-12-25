@@ -87,6 +87,11 @@
 				dirty = dirty || changed;
 			} );
 		} );
+		document.querySelectorAll( '.nsolml-cost-past' ).forEach( ( box ) => {
+			box.addEventListener( 'change', () => {
+				dirty = dirty || box.checked;
+			} );
+		} );
 		const form = inputs[ 0 ].form;
 		if ( form ) {
 			form.addEventListener( 'submit', () => {

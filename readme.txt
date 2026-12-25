@@ -2,9 +2,9 @@
 Contributors: naumananwar
 Tags: profit, cost of goods, analytics, reports, woocommerce
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,12 @@ No other data leaves your site. The plugin has no tracking, analytics or adverti
 5. Profit rules settings.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fixed: orders whose status was changed to "Refunded" (instead of using the Refund button) showed a false loss. Refunded tax and returned product costs are now handled correctly.
+* Fixed: the expenses CSV export stopped at 500 rows. It now contains every expense in the period.
+* Added: "Correct past orders" on the Product Costs page, to replace a wrongly entered cost in past orders.
+* After updating, past orders are recalculated once in the background, so some past profit figures may change.
 
 = 1.0.0 =
 * First public release.

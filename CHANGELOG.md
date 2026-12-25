@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-25
+
+### Fixed
+- Orders refunded by changing the status to "Refunded" showed a false loss: WooCommerce records that refund without lines or tax, so refunded tax was deducted from revenue and product costs were not reversed. Existing orders are recalculated once after the update.
+- Expenses CSV export stopped at 500 rows without a warning. The screen still lists 500 and now says so.
+
+### Added
+- "Correct past orders" on the Product Costs page replaces every earlier cost of a product and recalculates its past orders.
+
+### Development
+- Tests rewritten to run without WordPress or a database, so they can never touch a store.
+
 ### Changed (WordPress.org readiness)
 - Renamed to **NSOL Margin Ledger for WooCommerce** (slug and text domain `nsol-margin-ledger-for-woocommerce`; main file `nsol-margin-ledger-for-woocommerce.php`). WordPress.org does not accept names or slugs starting with "WooCommerce", and the review found "Profit Insights for WooCommerce" too close to an existing plugin.
 - Prefix changed from `wbi_` to `nsolml_` everywhere (functions, constants `NSOLML_`, options, user meta, tables, hooks, capabilities, page slugs, script handles, Action Scheduler group `nsolml-sync`); namespace `WBI\` became `NSOL\MarginLedger\`. Removed the `Upgrader` wrapper and the leftover licensing capability. Readme states WooCommerce is a trademark of Automattic and the plugin is not affiliated.

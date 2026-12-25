@@ -823,7 +823,7 @@ class Pages {
 		} else {
 			View::form_open( 'save_costs' );
 			echo '<input type="hidden" name="s" value="' . esc_attr( $search ) . '"><input type="hidden" name="filter" value="' . esc_attr( $filter ) . '"><input type="hidden" name="paged" value="' . (int) $paged . '">';
-			echo '<div class="nsolml-table-scroll"><table class="nsolml-table"><thead><tr><th>' . esc_html__( 'Product', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th>' . esc_html__( 'SKU', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th class="num">' . esc_html__( 'Price', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th class="num">' . esc_html( sprintf( /* translators: %s currency */ __( 'Unit cost (%s)', 'nsol-margin-ledger-for-woocommerce' ), get_woocommerce_currency() ) ) . '</th><th class="num">' . esc_html__( 'Margin at this price', 'nsol-margin-ledger-for-woocommerce' ) . '</th></tr></thead><tbody>';
+			echo '<div class="nsolml-table-scroll"><table class="nsolml-table"><thead><tr><th>' . esc_html__( 'Product', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th>' . esc_html__( 'SKU', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th class="num">' . esc_html__( 'Price', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th class="num">' . esc_html( sprintf( /* translators: %s currency */ __( 'Unit cost (%s)', 'nsol-margin-ledger-for-woocommerce' ), get_woocommerce_currency() ) ) . '</th><th class="num">' . esc_html__( 'Margin at this price', 'nsol-margin-ledger-for-woocommerce' ) . '</th><th>' . esc_html__( 'Correct past orders', 'nsol-margin-ledger-for-woocommerce' ) . '</th></tr></thead><tbody>';
 			foreach ( $res['rows'] as $row ) {
 				$key    = $row['product_id'] . ':' . $row['variation_id'];
 				$val    = null === $row['cost'] ? '' : wc_format_localized_decimal( (string) round( $row['cost'], 4 ) );
@@ -831,9 +831,14 @@ class Pages {
 				echo '<tr><td>' . View::link( (string) get_edit_post_link( $row['product_id'], 'raw' ), $row['name'] ) . ( null === $row['cost'] ? ' ' . View::badge( __( 'No cost', 'nsol-margin-ledger-for-woocommerce' ), 'warn' ) : '' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo '<td>' . esc_html( $row['sku'] ) . '</td><td class="num">' . esc_html( View::money( $row['price'] ) ) . '</td>';
 				echo '<td class="num"><input type="text" inputmode="decimal" class="nsolml-cost-input" name="cost[' . esc_attr( $key ) . ']" value="' . esc_attr( $val ) . '" placeholder="—"><input type="hidden" name="original[' . esc_attr( $key ) . ']" value="' . esc_attr( $val ) . '"></td>';
-				echo '<td class="num">' . esc_html( View::pct( $margin ) ) . '</td></tr>';
+				echo '<td class="num">' . esc_html( View::pct( $margin ) ) . '</td><td>';
+				if ( null !== $row['cost'] ) {
+					echo '<input type="checkbox" class="nsolml-cost-past" name="past[' . esc_attr( $key ) . ']" value="1" aria-label="' . esc_attr( sprintf( /* translators: %s product name */ __( 'Use this cost for all past orders of %s', 'nsol-margin-ledger-for-woocommerce' ), $row['name'] ) ) . '">';
+				}
+				echo '</td></tr>';
 			}
 			echo '</tbody></table></div>';
+			echo '<p class="nsolml-help">' . esc_html__( 'Entered a wrong cost earlier? Type the right one and tick "Correct past orders". It replaces every earlier cost of that product, so all of its past orders are recalculated with it.', 'nsol-margin-ledger-for-woocommerce' ) . '</p>';
 			echo '<p class="nsolml-help">' . esc_html__( 'A product\'s first cost applies to all of its past orders. Changing an existing cost applies from today, so past profit is kept. Variations without their own cost use the parent product\'s cost.', 'nsol-margin-ledger-for-woocommerce' ) . '</p>';
 			submit_button( __( 'Save costs', 'nsol-margin-ledger-for-woocommerce' ) );
 			echo '</form>';
@@ -896,7 +901,9 @@ class Pages {
 		echo '</div>';
 
 		View::card_open( __( 'Expenses', 'nsol-margin-ledger-for-woocommerce' ) );
-		$list = $this->data->expenses( $r['start'], $r['end'] );
+		$list = $this->data->expenses( $r['start'], $r['end'], '', 501 );
+		$more = count( $list ) > 500;
+		$list = array_slice( $list, 0, 500 );
 		if ( empty( $list ) ) {
 			View::empty_state( __( 'No expenses in this period.', 'nsol-margin-ledger-for-woocommerce' ) );
 		} else {
@@ -911,6 +918,9 @@ class Pages {
 				echo '<input type="hidden" name="expense_id" value="' . (int) $e->id . '"><button class="button-link nsolml-danger" data-nsolml-confirm="' . esc_attr( __( 'Delete this expense?', 'nsol-margin-ledger-for-woocommerce' ) ) . '">' . esc_html__( 'Delete', 'nsol-margin-ledger-for-woocommerce' ) . '</button></form></td></tr>';
 			}
 			echo '</tbody></table></div>';
+			if ( $more ) {
+				echo '<p class="nsolml-help">' . esc_html__( 'Showing the latest 500 expenses. Choose a shorter period to see older ones, or use the CSV export for the full list.', 'nsol-margin-ledger-for-woocommerce' ) . '</p>';
+			}
 		}
 		View::card_close();
 		View::close();

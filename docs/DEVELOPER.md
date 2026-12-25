@@ -117,7 +117,7 @@ Schema version is stored in the `wbi_db_version` option. Migrations are versione
 
 ## Testing
 
-Run PHPUnit tests:
+The tests run without WordPress: `tests/bootstrap.php` provides small stand-ins and an in-memory SQLite database, so they never touch a store. They need PHPUnit 10.5+ and the `pdo_sqlite` extension:
 
 ```bash
 phpunit --configuration tests/phpunit.xml
@@ -128,13 +128,11 @@ Test structure:
 | Directory | Purpose |
 |-----------|---------|
 | `tests/unit/` | Unit tests for individual classes |
-| `tests/integration/` | Integration tests with WordPress/WooCommerce |
-| `tests/fixtures/` | Test data (orders, products, customers) |
 
 ## Releasing
 
-1. Update version in `profit-insights-for-woocommerce.php`
-2. Update `WBI_VERSION` in `includes/Core/Constants.php`
+1. Update version in `nsol-margin-ledger-for-woocommerce.php`
+2. Update `NSOLML_VERSION` in `includes/Core/Constants.php`
 3. Add changelog entry to `CHANGELOG.md`
 4. Update `readme.txt` stable tag
 5. Create Git tag and release

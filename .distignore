@@ -11,4 +11,6 @@ composer.lock
 vendor
 node_modules
 CHANGELOG.md
+/index.html
+/README.md
 .wordpress-org
